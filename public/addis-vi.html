@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>ADDIS VI — Bole Road &amp; Meskel Square</title>
+  <style>
+    :root {
+      --bg: #0e0c10;
+      --gold: #f59e0b;
+      --emerald: #10b981;
+      --red: #ef4444;
+      --sky: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: #fafaf9;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background: linear-gradient(90deg, rgba(14, 12, 16, 0.78) 0%, rgba(14, 12, 16, 0.35) 60%, rgba(14, 12, 16, 0.08) 100%);
+    }
+
+    .ribbon {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .ribbon span {
+      height: 6px;
+      width: 56px;
+      border-radius: 2px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(46px, 11vw, 78px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      line-height: 0.95;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+    }
+    .brand-title .vi {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 12px;
+      background: var(--gold);
+      color: var(--bg);
+      border-radius: 4px;
+      transform: skewX(-8deg);
+      text-shadow: none;
+    }
+
+    .brand-sub {
+      margin: 10px 0 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3.5px;
+      color: #fbbf24;
+      text-transform: uppercase;
+    }
+
+    .start-btn {
+      margin-top: 26px;
+      padding: 14px 28px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--gold);
+      color: var(--bg);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+    .start-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hint-line {
+      margin: 0;
+      font-size: 11px;
+      color: #e7e5e4;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: none;
+    }
+
+    .hud-card {
+      background: rgba(14, 12, 16, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    #top-left {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      max-width: 172px;
+      padding: 8px 10px;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    #top-left .label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: #fbbf24;
+      text-transform: uppercase;
+    }
+    #top-left .desc {
+      margin: 3px 0 0;
+      font-size: 11px;
+      line-height: 1.25;
+      color: #f5f5f4;
+    }
+
+    #top-right-wrap {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    #wanted-stars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 8px;
+    }
+    .star-svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    #top-right {
+      min-width: 140px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .cash-row {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cash-row .cur {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+    .cash-row .amt {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--emerald);
+    }
+    .bar-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9px;
+      font-weight: 700;
+      color: #d6d3d1;
+    }
+    .bar-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 2px;
+      background: #292524;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--emerald);
+      transition: width 0.15s ease;
+    }
+
+    #top-center-stack {
+      position: absolute;
+      top: 132px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: max-content;
+      max-width: 92vw;
+    }
+
+    #hustle-arrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(14, 12, 16, 0.9);
+      border: 1px solid rgba(34, 197, 94, 0.55);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    }
+    #hustle-arrow.delivering {
+      background: rgba(5, 46, 22, 0.94);
+      border-color: rgba(52, 211, 153, 0.85);
+    }
+    #arrow-disc {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.2);
+      border: 1px solid rgba(74, 222, 128, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #arrow-svg {
+      width: 16px;
+      height: 16px;
+      color: #4ade80;
+    }
+    #hustle-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .hustle-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #4ade80;
+    }
+    #hustle-timer {
+      display: none;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.25);
+      color: #6ee7b7;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    #hustle-timer.urgent {
+      background: rgba(239, 68, 68, 0.9);
+      color: #ffffff;
+    }
+    .hustle-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f5f5f4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #prompt-banner {
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: rgba(14, 12, 16, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: none;
+    }
+
+    #minimap-wrap {
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 12px;
+      width: 114px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #minimap-box {
+      width: 114px;
+      height: 114px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(14, 12, 16, 0.92);
+    }
+    #minimap-meta {
+      padding: 4px 7px;
+      font-size: 10px;
+      line-height: 1.2;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    #district-label {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+    #coords-label {
+      color: #d6d3d1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #speed-wrap {
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      right: 12px;
+      min-width: 132px;
+      padding: 7px 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    #veh-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #fbbf24;
+      letter-spacing: 0.5px;
+    }
+    #speed-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    #speed-val {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    #speed-unit {
+      font-size: 10px;
+      font-weight: 700;
+      color: #a8a29e;
+    }
+
+    #touch-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: none;
+    }
+
+    #joy-zone {
+      pointer-events: auto;
+      position: absolute;
+      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 160px);
+      left: 12px;
+      width: 132px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    #joy-ring {
+      width: 102px;
+      height: 102px;
+      border-radius: 999px;
+      border: 2px solid rgba(245, 158, 11, 0.55);
+      background: rgba(14, 12, 16, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    #joy-ring.active {
+      border-color: var(--gold);
+      background: rgba(14, 12, 16, 0.75);
+    }
+
+    #joy-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.9);
+      border: 2px solid var(--bg);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+
+    #right-buttons {
+      pointer-events: auto;
+      position: absolute;
+      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px);
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      touch-action: none;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .tbtn {
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(14, 12, 16, 0.85);
+      color: #f5f5f4;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+      touch-action: none;
+    }
+    .tbtn:active, .tbtn.pressed {
+      transform: scale(0.95);
+    }
+
+    #btn-enter {
+      min-width: 82px;
+      height: 48px;
+      padding: 0 10px;
+      font-size: 11px;
+    }
+    #btn-enter.highlight {
+      background: var(--gold);
+      color: var(--bg);
+      border-color: var(--bg);
+    }
+
+    #btn-sprint {
+      min-width: 68px;
+      height: 48px;
+      padding: 0 10px;
+      font-size: 11px;
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #7dd3fc;
+    }
+    #btn-sprint.pressed {
+      background: var(--sky);
+      color: var(--bg);
+    }
+
+    #btn-brake {
+      width: 64px;
+      height: 54px;
+      font-size: 11px;
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+    }
+    #btn-brake.pressed {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    #btn-gas {
+      width: 76px;
+      height: 68px;
+      font-size: 13px;
+      border-color: rgba(16, 185, 129, 0.7);
+      color: #6ee7b7;
+    }
+    #btn-gas.pressed {
+      background: var(--emerald);
+      color: var(--bg);
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport" data-testid="addis-viewport"></div>
+
+  <div id="title-overlay">
+    <div>
+      <div class="ribbon">
+        <span style="background:#15803d"></span>
+        <span style="background:#f59e0b"></span>
+        <span style="background:#dc2626"></span>
+      </div>
+      <h1 class="brand-title">ADDIS <span class="vi">VI</span></h1>
+      <p class="brand-sub">Bole Road &middot; Meskel Square</p>
+      <button id="start-btn" class="start-btn" type="button">Start Free Roam</button>
+    </div>
+    <p class="hint-line">Left Thumb Stick Move/Steer &middot; Right Thumb Sprint / Enter Car / Gas / Brake (or WASD + F)</p>
+  </div>
+
+  <div id="hud">
+    <div id="top-left" class="hud-card">
+      <div class="label">Bole Express</div>
+      <p class="desc" id="objective-text">Board the blue-and-white Lada taxi and drive into Meskel Square</p>
+    </div>
+
+    <div id="top-right-wrap">
+      <div id="wanted-stars" class="hud-card" aria-label="Wanted level 0 of 5">
+        <svg class="star-svg" viewBox="0 0 24 24"><path d="M12 2.4l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="rgba(255,255,255,0.16)" stroke="#0e0c10" stroke-width="1.5"/></svg>
+        <svg class="star-svg" viewBox="0 0 24 24"><path d="M12 2.4l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="rgba(255,255,255,0.16)" stroke="#0e0c10" stroke-width="1.5"/></svg>
+        <svg class="star-svg" viewBox="0 0 24 24"><path d="M12 2.4l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="rgba(255,255,255,0.16)" stroke="#0e0c10" stroke-width="1.5"/></svg>
+        <svg class="star-svg" viewBox="0 0 24 24"><path d="M12 2.4l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="rgba(255,255,255,0.16)" stroke="#0e0c10" stroke-width="1.5"/></svg>
+        <svg class="star-svg" viewBox="0 0 24 24"><path d="M12 2.4l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="rgba(255,255,255,0.16)" stroke="#0e0c10" stroke-width="1.5"/></svg>
+      </div>
+
+      <div id="top-right" class="hud-card">
+        <div class="cash-row">
+          <span class="cur">ETB</span>
+          <span class="amt" id="cash-val">2,500</span>
+        </div>
+        <div class="bar-row">
+          <span>HP</span>
+          <div class="bar-track"><div class="bar-fill" id="hp-fill"></div></div>
+          <span id="hp-val">100</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="top-center-stack">
+      <div id="hustle-arrow" data-testid="hustle-arrow">
+        <div id="arrow-disc">
+          <svg id="arrow-svg" viewBox="0 0 24 24">
+            <path d="M12 3l6.5 15-6.5-3.8L5.5 18 12 3z" fill="currentColor" stroke="#052e16" stroke-width="1.2" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div id="hustle-info">
+          <div class="hustle-head">
+            <span id="hustle-phase-label">GREEN PICKUP</span>
+            <span id="hustle-timer" data-testid="hustle-timer">40s</span>
+          </div>
+          <div class="hustle-sub" id="hustle-target-label">Meskel Square Curb &middot; 18m &middot; +ETB 1,400</div>
+        </div>
+      </div>
+      <div id="prompt-banner"></div>
+    </div>
+
+    <div id="minimap-wrap">
+      <div id="minimap-box">
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect x="0" y="0" width="44" height="120" fill="rgba(214,181,140,0.16)" />
+          <rect x="44" y="0" width="76" height="120" fill="rgba(59,110,140,0.18)" />
+          <rect x="8" y="38" width="42" height="44" fill="rgba(245,158,11,0.2)" stroke="rgba(245,158,11,0.5)" stroke-width="1" />
+          <rect x="8" y="54" width="104" height="12" fill="rgba(255,255,255,0.22)" />
+          <rect x="23" y="8" width="12" height="104" fill="rgba(255,255,255,0.22)" />
+          <text x="15" y="48" text-anchor="middle" fill="#6ee7b7" font-size="5.6" font-weight="800">MERKATO</text>
+          <text x="29" y="33" text-anchor="middle" fill="#fde68a" font-size="7" font-weight="700">MESKEL</text>
+          <text x="86" y="48" text-anchor="middle" fill="#bae6fd" font-size="7" font-weight="700">BOLE RD</text>
+          <g id="map-hustle-layer"></g>
+          <circle id="map-taxi" cx="62" cy="58" r="3" fill="#38bdf8" stroke="#0e0c10" stroke-width="1" />
+          <circle id="map-bajaj" cx="56" cy="65" r="2.7" fill="#facc15" stroke="#0e0c10" stroke-width="1" />
+          <g id="map-police-layer"></g>
+          <g id="map-player" transform="translate(70,62) rotate(90)">
+            <polygon points="0,-5.5 4,4.2 0,2 -4,4.2" fill="#ffffff" stroke="#0e0c10" stroke-width="1.2" />
+          </g>
+        </svg>
+      </div>
+      <div id="minimap-meta" class="hud-card">
+        <span id="district-label">Bole Road</span>
+        <span id="coords-label">X 32 &middot; Z 2</span>
+      </div>
+    </div>
+
+    <div id="speed-wrap" class="hud-card">
+      <span id="veh-label">On Foot</span>
+      <div id="speed-row">
+        <span id="speed-val">0</span>
+        <span id="speed-unit">KM/H</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch-layer">
+    <div id="joy-zone" aria-label="Movement and steering analog joystick">
+      <div id="joy-ring">
+        <div id="joy-knob"></div>
+      </div>
+    </div>
+
+    <div id="right-buttons">
+      <div class="btn-row">
+        <button id="btn-enter" class="tbtn highlight" type="button">Enter Car</button>
+        <button id="btn-sprint" class="tbtn" type="button">Sprint</button>
+      </div>
+      <div class="btn-row">
+        <button id="btn-brake" class="tbtn" type="button">Brake</button>
+        <button id="btn-gas" class="tbtn" type="button">Gas</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+
+    const detectSoftGl = () => {
+      try {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl2');
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const r = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software/i.test(r);
+      } catch {
+        return true;
+      }
+    };
+    const isSoftGl = detectSoftGl();
+
+    const viewport = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !isSoftGl,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: isSoftGl,
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.setPixelRatio(isSoftGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = !isSoftGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    viewport.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe6b685);
+    scene.fog = new THREE.FogExp2(0xe6b685, 0.0048);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 360);
+
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x8a5a36, 0.8));
+    const sun = new THREE.DirectionalLight(0xfff1d0, 1.9);
+    sun.position.set(55, 82, 48);
+    sun.castShadow = !isSoftGl;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -90;
+    sun.shadow.camera.right = 90;
+    sun.shadow.camera.top = 90;
+    sun.shadow.camera.bottom = -90;
+    scene.add(sun);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(360, 300),
+      new THREE.MeshStandardMaterial({ color: 0x9c7b56, roughness: 0.96 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.86 });
+    const boleRoad = new THREE.Mesh(new THREE.PlaneGeometry(200, 15), asphaltMat);
+    boleRoad.rotation.x = -Math.PI / 2;
+    boleRoad.position.set(25, 0.02, 0);
+    boleRoad.receiveShadow = true;
+    scene.add(boleRoad);
+
+    const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(15, 200), asphaltMat);
+    crossRoad.rotation.x = -Math.PI / 2;
+    crossRoad.position.set(-20, 0.025, 0);
+    scene.add(crossRoad);
+
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    for (let x = -4; x <= 96; x += 7) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.35), stripeMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(x, 0.04, 0);
+      scene.add(dash);
+    }
+
+    const plazaMat = new THREE.MeshStandardMaterial({ color: 0xd6b58c, roughness: 0.88 });
+    const plaza = new THREE.Mesh(new THREE.PlaneGeometry(54, 54), plazaMat);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(-24, 0.018, 0);
+    plaza.receiveShadow = true;
+    scene.add(plaza);
+
+    const stepMat = new THREE.MeshStandardMaterial({ color: 0xc29b6d, roughness: 0.85 });
+    for (let s = 0; s < 3; s++) {
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(36 - s * 4, 0.85, 8), stepMat);
+      tier.position.set(-24, 0.42 + s * 0.85, -26 - s * 2.5);
+      tier.castShadow = true;
+      tier.receiveShadow = true;
+      scene.add(tier);
+    }
+
+    const monGroup = new THREE.Group();
+    monGroup.position.set(-24, 0, 0);
+    const monBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.2, 1.4, 8), stepMat);
+    monBase.position.y = 0.7;
+    monGroup.add(monBase);
+    const obelisk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 1.4, 14, 6),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.55 }),
+    );
+    obelisk.position.y = 8;
+    monGroup.add(obelisk);
+    [0x15803d, 0xf59e0b, 0xdc2626].forEach((c, idx) => {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(2.2 + idx * 0.35, 0.14, 8, 24),
+        new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }),
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 2.1 + idx * 0.45;
+      monGroup.add(ring);
+    });
+    scene.add(monGroup);
+
+    const colliders = [];
+    function addBuilding(x, z, w, h, d, wallColor, isGlass = false) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({
+          color: wallColor,
+          roughness: isGlass ? 0.2 : 0.78,
+          metalness: isGlass ? 0.5 : 0.1,
+        }),
+      );
+      body.position.y = h / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.5, 0.65, d + 0.5),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 }),
+      );
+      trim.position.y = h + 0.3;
+      g.add(trim);
+      scene.add(g);
+
+      colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+    }
+
+    addBuilding(14, -18, 16, 18, 12, 0x3b6e8c, true);
+    addBuilding(36, -19, 18, 22, 13, 0x475569, true);
+    addBuilding(60, -18, 14, 14, 12, 0xd48d59, false);
+    addBuilding(16, 19, 15, 16, 12, 0xc27848, false);
+    addBuilding(40, 19, 20, 24, 13, 0x334155, true);
+    addBuilding(64, 19, 14, 13, 12, 0xe7c697, false);
+    addBuilding(-48, -16, 14, 15, 16, 0xb45309, false);
+    addBuilding(-48, 18, 14, 17, 16, 0x3f7d44, false);
+
+    // Roadside Buna Stall
+    const bunaGroup = new THREE.Group();
+    bunaGroup.position.set(24, 0, 10.6);
+    const stall = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 1.8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    stall.position.y = 0.55;
+    bunaGroup.add(stall);
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.1, 4), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+    canopy.position.y = 2.6;
+    canopy.rotation.y = Math.PI / 4;
+    bunaGroup.add(canopy);
+    scene.add(bunaGroup);
+
+    // Jacaranda & Eucalyptus Trees along Bole Road
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+    const eucaMat = new THREE.MeshStandardMaterial({ color: 0x3f7d44, roughness: 0.85 });
+    const jacMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.8 });
+    [-4, 8, 22, 34, 48, 62].forEach((tx, idx) => {
+      [-10.5, 10.5].forEach((tz, side) => {
+        if (tx === 22 && side === 1) return;
+        const tree = new THREE.Group();
+        tree.position.set(tx, 0, tz);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.2, 6), trunkMat);
+        trunk.position.y = 1.6;
+        tree.add(trunk);
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75, 0), idx % 2 === 0 ? jacMat : eucaMat);
+        crown.position.y = 3.8;
+        tree.add(crown);
+        scene.add(tree);
+      });
+    });
+
+    // Shared Vehicle Mesh Builder (Lada Taxi, Bajaj 3W, White Minibus, Electric SUV, Police Cruiser)
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.7 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.85 });
+    const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12);
+    wheelGeo.rotateZ(Math.PI / 2);
+
+    function createVehicleMesh(kind) {
+      const g = new THREE.Group();
+      const wh = [];
+
+      if (kind === 'bajaj') {
+        const blue = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 });
+        const yel = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.7 });
+        const tub = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.74, 1.55), blue);
+        tub.position.set(0, 0.62, 0.3);
+        g.add(tub);
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.76, 0.9), blue);
+        nose.position.set(0, 0.64, -0.75);
+        g.add(nose);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 2.05), yel);
+        roof.position.set(0, 1.58, 0.1);
+        g.add(roof);
+        [[0, -0.88], [-0.66, 0.65], [0.66, 0.65]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(wheelGeo, tireMat);
+          w.scale.set(0.85, 0.85, 0.85);
+          w.position.set(wx, 0.29, wz);
+          g.add(w);
+          wh.push(w);
+        });
+        return { group: g, wheels: wh, radius: 1.3 };
+      }
+
+      if (kind === 'minibus') {
+        const wMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+        const sMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.84, 4.6), wMat);
+        lower.position.y = 0.7;
+        lower.castShadow = true;
+        g.add(lower);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.16, 4.62), sMat);
+        band.position.y = 0.9;
+        g.add(band);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.64, 4.15), glassMat);
+        cab.position.set(0, 1.44, -0.02);
+        g.add(cab);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 4.42), wMat);
+        roof.position.set(0, 1.82, 0.02);
+        g.add(roof);
+        [[-0.96, 1.4], [0.96, 1.4], [-0.96, -1.4], [0.96, -1.4]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(wheelGeo, tireMat);
+          w.position.set(wx, 0.34, wz);
+          g.add(w);
+          wh.push(w);
+        });
+        return { group: g, wheels: wh, radius: 1.9 };
+      }
+
+      if (kind === 'electric_suv') {
+        const evMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.22, metalness: 0.38 });
+        const ledMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 1.4 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.72, 4.3), evMat);
+        body.position.y = 0.66;
+        body.castShadow = true;
+        g.add(body);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.56, 2.5), glassMat);
+        cab.position.set(0, 1.28, 0.22);
+        g.add(cab);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.09, 2.25), evMat);
+        roof.position.set(0, 1.58, 0.25);
+        g.add(roof);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.09, 0.08), ledMat);
+        led.position.set(0, 0.8, -2.16);
+        g.add(led);
+        [[-0.98, 1.32], [0.98, 1.32], [-0.98, -1.32], [0.98, -1.32]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(wheelGeo, tireMat);
+          w.scale.set(1.12, 1.12, 1.12);
+          w.position.set(wx, 0.38, wz);
+          g.add(w);
+          wh.push(w);
+        });
+        return { group: g, wheels: wh, radius: 1.8 };
+      }
+
+      // Lada Taxi OR Federal Police Cruiser
+      const isCop = kind === 'police';
+      const primary = new THREE.MeshStandardMaterial({ color: isCop ? 0x161922 : 0x1d4ed8, roughness: 0.3 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+      const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 4.1), primary);
+      lowerBody.position.y = 0.62;
+      lowerBody.castShadow = true;
+      g.add(lowerBody);
+
+      const midAccent = new THREE.Mesh(new THREE.BoxGeometry(1.94, isCop ? 0.52 : 0.16, isCop ? 1.7 : 3.95), white);
+      midAccent.position.y = isCop ? 0.64 : 0.82;
+      g.add(midAccent);
+
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.56, 2.05), isCop ? primary : white);
+      cabin.position.set(0, 1.18, 0.1);
+      g.add(cabin);
+
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.42, 1.9), glassMat);
+      windshield.position.set(0, 1.18, 0.1);
+      g.add(windshield);
+
+      let sirenRed = null;
+      let sirenBlue = null;
+      if (isCop) {
+        sirenRed = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2.0 });
+        sirenBlue = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.3 });
+        const rb = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.24), sirenRed);
+        rb.position.set(-0.3, 1.56, 0.05);
+        g.add(rb);
+        const bb = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.24), sirenBlue);
+        bb.position.set(0.3, 1.56, 0.05);
+        g.add(bb);
+      } else {
+        const taxiSign = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 0.22, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.8 }),
+        );
+        taxiSign.position.set(0, 1.56, 0.1);
+        g.add(taxiSign);
+      }
+
+      [[-0.95, 1.28], [0.95, 1.28], [-0.95, -1.28], [0.95, -1.28]].forEach(([wx, wz]) => {
+        const w = new THREE.Mesh(wheelGeo, tireMat);
+        w.position.set(wx, 0.34, wz);
+        g.add(w);
+        wh.push(w);
+      });
+      return { group: g, wheels: wh, radius: 1.75, sirenRed, sirenBlue };
+    }
+
+    function createHumanMesh(shirtColor, pantsColor) {
+      const hg = new THREE.Group();
+      const shirt = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.65 });
+      const pants = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.78 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.65 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.32), shirt);
+      torso.position.y = 1.12;
+      hg.add(torso);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), skin);
+      head.position.y = 1.72;
+      hg.add(head);
+
+      const mkLimb = (w, h, mat, x, y) => {
+        const p = new THREE.Group();
+        p.position.set(x, y, 0);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat);
+        m.position.y = -h / 2;
+        p.add(m);
+        hg.add(p);
+        return p;
+      };
+      return {
+        group: hg,
+        legL: mkLimb(0.2, 0.7, pants, -0.15, 0.74),
+        legR: mkLimb(0.2, 0.7, pants, 0.15, 0.74),
+        armL: mkLimb(0.16, 0.58, shirt, -0.39, 1.42),
+        armR: mkLimb(0.16, 0.58, shirt, 0.39, 1.42),
+      };
+    }
+
+    // Player, Lada Taxi & Drivable Bajaj 3W
+    const playerVis = createHumanMesh(0xd97706, 0x1e293b);
+    scene.add(playerVis.group);
+    const taxiVis = createVehicleMesh('taxi');
+    scene.add(taxiVis.group);
+    const bajajVis = createVehicleMesh('bajaj');
+    scene.add(bajajVis.group);
+
+    // Merkato Market Quarter Stalls & Drop-Off Beacon (West End)
+    const MERKATO = { x: -54, z: 0, label: 'Merkato Market Hub', radius: 5.5 };
+    [
+      { x: -57, z: -10, color: 0x15803d },
+      { x: -50, z: -10, color: 0xd97706 },
+      { x: -57, z: 10, color: 0xdc2626 },
+      { x: -50, z: 10, color: 0x0284c7 },
+    ].forEach((ms) => {
+      const sg = new THREE.Group();
+      sg.position.set(ms.x, 0, ms.z);
+      const tbl = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.95, 2.0), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+      tbl.position.y = 0.48;
+      sg.add(tbl);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.25, 2.6), new THREE.MeshStandardMaterial({ color: ms.color }));
+      top.position.y = 2.55;
+      sg.add(top);
+      scene.add(sg);
+    });
+
+    const merkatoGroup = new THREE.Group();
+    merkatoGroup.position.set(MERKATO.x, 0, MERKATO.z);
+    const mRingGeo = new THREE.RingGeometry(3.1, 4.4, 28);
+    mRingGeo.rotateX(-Math.PI / 2);
+    const merkatoRing = new THREE.Mesh(mRingGeo, new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.35 }));
+    merkatoRing.position.y = 0.12;
+    merkatoGroup.add(merkatoRing);
+    const merkatoBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5, 1.9, 24, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    merkatoBeam.position.y = 12;
+    merkatoBeam.visible = false;
+    merkatoGroup.add(merkatoBeam);
+    scene.add(merkatoGroup);
+
+    // Glowing Green Hustle Pickup Zones around Meskel Square & Bole
+    const hzRingGeo = new THREE.RingGeometry(2.4, 3.4, 26);
+    hzRingGeo.rotateX(-Math.PI / 2);
+    const hzBeamGeo = new THREE.CylinderGeometry(1.05, 1.35, 12, 12, 1, true);
+    const hustleZones = [
+      { id: 'meskel_curb', label: 'Meskel Square Curb', x: 14, z: 5.4, reward: 1400, timeLimit: 40, cooldown: 0, shirt: 0x22c55e },
+      { id: 'meskel_north', label: 'Meskel Amphitheater', x: -12, z: -11, reward: 1250, timeLimit: 36, cooldown: 0, shirt: 0xf59e0b },
+      { id: 'bole_med', label: 'Bole Medhanialem', x: 44, z: 5.4, reward: 1750, timeLimit: 46, cooldown: 0, shirt: 0x38bdf8 },
+      { id: 'bole_sky', label: 'Bole Skylight', x: 64, z: -5.4, reward: 2050, timeLimit: 52, cooldown: 0, shirt: 0xec4899 },
+    ].map((hz) => {
+      const g = new THREE.Group();
+      g.position.set(hz.x, 0, hz.z);
+      const ring = new THREE.Mesh(hzRingGeo, new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+      ring.position.y = 0.12;
+      g.add(ring);
+      const beam = new THREE.Mesh(hzBeamGeo, new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }));
+      beam.position.y = 6;
+      g.add(beam);
+      const pax = createHumanMesh(hz.shirt, 0x1e293b);
+      pax.group.position.set(0, 0, hz.z >= 0 ? 2.3 : -2.3);
+      pax.group.rotation.y = hz.z >= 0 ? 0 : Math.PI;
+      g.add(pax.group);
+      scene.add(g);
+      return { ...hz, group: g, ring, beam, pax };
+    });
+
+    // 3D Floating Green Directional Arrow
+    const arrow3D = new THREE.Group();
+    const arrowMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 1.2, roughness: 0.25 });
+    const aShaft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.65), arrowMat);
+    aShaft.position.set(0, 0, 0.26);
+    arrow3D.add(aShaft);
+    const aTipGeo = new THREE.ConeGeometry(0.42, 0.72, 4);
+    aTipGeo.rotateX(-Math.PI / 2);
+    aTipGeo.rotateZ(Math.PI / 4);
+    const aTip = new THREE.Mesh(aTipGeo, arrowMat);
+    aTip.position.set(0, 0, -0.36);
+    arrow3D.add(aTip);
+    arrow3D.scale.set(0.75, 0.75, 0.75);
+    arrow3D.visible = false;
+    scene.add(arrow3D);
+
+    // Moving AI Traffic following road lanes (Bajaj, White Minibus, Electric SUV)
+    const trafficSpecs = [
+      { kind: 'minibus', x: 16, z: -3.4, axis: 'x', dir: -1, lane: -3.4, speed: 12.5 },
+      { kind: 'bajaj', x: 4, z: 3.4, axis: 'x', dir: 1, lane: 3.4, speed: 10.5 },
+      { kind: 'electric_suv', x: 46, z: -3.4, axis: 'x', dir: -1, lane: -3.4, speed: 14.5 },
+      { kind: 'bajaj', x: 76, z: 3.4, axis: 'x', dir: 1, lane: 3.4, speed: 10.0 },
+      { kind: 'minibus', x: -16.6, z: 26, axis: 'z', dir: -1, lane: -16.6, speed: 12.0 },
+      { kind: 'electric_suv', x: -23.4, z: -28, axis: 'z', dir: 1, lane: -23.4, speed: 14.0 },
+    ];
+    const aiTraffic = trafficSpecs.map((s) => {
+      const vis = createVehicleMesh(s.kind);
+      vis.group.position.set(s.x, 0, s.z);
+      scene.add(vis.group);
+      return { ...s, vx: 0, vz: 0, angle: 0, vis, hitCooldown: 0 };
+    });
+
+    // Walking Sidewalk NPCs
+    const npcSpecs = [
+      { x: 42, z: -9.0, axis: 'x', dir: -1, min: 4, max: 82, shirt: 0xf8fafc, pants: 0x1e293b },
+      { x: 20, z: 9.0, axis: 'x', dir: 1, min: 4, max: 82, shirt: 0x15803d, pants: 0x334155 },
+      { x: 58, z: 9.0, axis: 'x', dir: -1, min: 4, max: 82, shirt: 0xb91c1c, pants: 0x1e293b },
+      { x: 12, z: -9.0, axis: 'x', dir: 1, min: 4, max: 82, shirt: 0x0284c7, pants: 0x27272a },
+      { x: -12, z: 16.5, axis: 'x', dir: -1, min: -44, max: 2, shirt: 0xf8fafc, pants: 0x3f3f46 },
+      { x: -34, z: -15.5, axis: 'x', dir: 1, min: -44, max: 2, shirt: 0x7c3aed, pants: 0x1e293b },
+    ];
+    const npcs = npcSpecs.map((n, idx) => {
+      const vis = createHumanMesh(n.shirt, n.pants);
+      vis.group.position.set(n.x, 0, n.z);
+      scene.add(vis.group);
+      return { ...n, speed: 2.1 + (idx % 3) * 0.4, walk: idx * 0.8, angle: 0, vis };
+    });
+
+    // Chasing Police Cars
+    const policeUnits = [];
+    const policeMapLayer = document.getElementById('map-police-layer');
+    const hustleMapLayer = document.getElementById('map-hustle-layer');
+
+    const player = { x: 32, z: 2.2, angle: Math.PI / 2, walk: 0, hp: 100 };
+    const taxi = { x: 28.2, z: -0.8, angle: Math.PI / 2, speed: 0, name: 'Addis Lada Taxi', maxBase: 23, radius: 1.75 };
+    const bajaj = { x: 20.5, z: 6.2, angle: Math.PI / 2, speed: 0, name: 'Bole Bajaj 3W', maxBase: 20, radius: 1.35 };
+    let activeRide = null; // null | 'taxi' | 'bajaj'
+    let started = false;
+    let cash = 2500;
+    let wantedHeat = 0;
+    let elapsed = 0;
+    let bannerTimer = 0;
+    let customBanner = '';
+    const hustle = { phase: 'idle', timeLeft: 0, reward: 0, completed: 0, passenger: '' };
+
+    const input = { joyX: 0, joyY: 0, gas: false, brake: false, sprint: false };
+    const keys = new Set();
+
+    let audioCtx = null;
+    const unlockAudio = () => {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    };
+    const playTone = (freq = 420, dur = 0.09, type = 'triangle') => {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    };
+
+    window.addEventListener('keydown', (e) => {
+      keys.add(e.code);
+      if (e.code === 'KeyF') toggleCar();
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+    const joyZone = document.getElementById('joy-zone');
+    const joyRing = document.getElementById('joy-ring');
+    const joyKnob = document.getElementById('joy-knob');
+    let joyPointerId = null;
+    let joyOrigin = { x: 0, y: 0 };
+    const MAX_R = 42;
+
+    joyZone.addEventListener('pointerdown', (e) => {
+      if (joyPointerId !== null) return;
+      e.preventDefault();
+      unlockAudio();
+      joyZone.setPointerCapture(e.pointerId);
+      joyPointerId = e.pointerId;
+      const r = joyZone.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const ox = Math.max(-20, Math.min(20, e.clientX - cx));
+      const oy = Math.max(-20, Math.min(20, e.clientY - cy));
+      joyOrigin = { x: cx + ox, y: cy + oy };
+      joyRing.classList.add('active');
+      joyRing.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+      joyKnob.style.transform = 'translate3d(0, 0, 0)';
+    });
+
+    joyZone.addEventListener('pointermove', (e) => {
+      if (joyPointerId !== e.pointerId) return;
+      e.preventDefault();
+      const dx = e.clientX - joyOrigin.x;
+      const dy = e.clientY - joyOrigin.y;
+      const d = Math.hypot(dx, dy);
+      const scale = d > 0.001 ? Math.min(MAX_R, d) / d : 0;
+      const kx = dx * scale;
+      const ky = dy * scale;
+      joyKnob.style.transform = `translate3d(${kx}px, ${ky}px, 0)`;
+      input.joyX = kx / MAX_R;
+      input.joyY = ky / MAX_R;
+    });
+
+    const resetJoy = (e) => {
+      if (joyPointerId !== e.pointerId) return;
+      joyPointerId = null;
+      input.joyX = 0;
+      input.joyY = 0;
+      joyRing.classList.remove('active');
+      joyRing.style.transform = 'translate3d(0, 0, 0)';
+      joyKnob.style.transform = 'translate3d(0, 0, 0)';
+    };
+    joyZone.addEventListener('pointerup', resetJoy);
+    joyZone.addEventListener('pointercancel', resetJoy);
+
+    const btnEnter = document.getElementById('btn-enter');
+    const bindHoldBtn = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockAudio();
+        el.setPointerCapture(e.pointerId);
+        el.classList.add('pressed');
+        input[key] = true;
+      });
+      const release = () => {
+        el.classList.remove('pressed');
+        input[key] = false;
+      };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release);
+    };
+    bindHoldBtn('btn-gas', 'gas');
+    bindHoldBtn('btn-brake', 'brake');
+    bindHoldBtn('btn-sprint', 'sprint');
+
+    function toggleCar() {
+      unlockAudio();
+      if (activeRide) {
+        const veh = activeRide === 'taxi' ? taxi : bajaj;
+        activeRide = null;
+        player.x = veh.x + Math.cos(veh.angle) * 2.2;
+        player.z = veh.z - Math.sin(veh.angle) * 2.2;
+        player.angle = veh.angle;
+        playTone(320, 0.09);
+      } else {
+        const dTaxi = Math.hypot(player.x - taxi.x, player.z - taxi.z);
+        const dBajaj = Math.hypot(player.x - bajaj.x, player.z - bajaj.z);
+        if (dTaxi <= dBajaj && dTaxi < 6.5) {
+          activeRide = 'taxi';
+          playTone(520, 0.09);
+        } else if (dBajaj < 6.5) {
+          activeRide = 'bajaj';
+          playTone(560, 0.09);
+        }
+      }
+    }
+    btnEnter.addEventListener('click', toggleCar);
+
+    const titleEl = document.getElementById('title-overlay');
+    const hudEl = document.getElementById('hud');
+    const touchEl = document.getElementById('touch-layer');
+    function startGame() {
+      unlockAudio();
+      started = true;
+      titleEl.style.display = 'none';
+      hudEl.style.display = 'block';
+      touchEl.style.display = 'block';
+    }
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    if (new URLSearchParams(window.location.search).get('autostart') === '1') startGame();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.render(scene, camera);
+    });
+
+    function resolveBuildings(x, z, r) {
+      let nx = Math.max(-75, Math.min(82, x));
+      let nz = Math.max(-68, Math.min(68, z));
+      for (const b of colliders) {
+        const cx = Math.max(b.minX, Math.min(nx, b.maxX));
+        const cz = Math.max(b.minZ, Math.min(nz, b.maxZ));
+        const dx = nx - cx;
+        const dz = nz - cz;
+        const d = Math.hypot(dx, dz);
+        if (d < r && d > 0.0001) {
+          nx += (dx / d) * (r - d);
+          nz += (dz / d) * (r - d);
+        }
+      }
+      return { x: nx, z: nz };
+    }
+
+    function heatToStars(heat) {
+      if (heat <= 0) return 0;
+      if (heat < 20) return 1;
+      if (heat < 45) return 2;
+      if (heat < 70) return 3;
+      if (heat < 95) return 4;
+      return 5;
+    }
+
+    function spawnPoliceCar() {
+      const side = policeUnits.length % 2 === 0 ? 1 : -1;
+      const sx = Math.max(-65, Math.min(75, player.x + side * 34));
+      const sz = Math.max(-55, Math.min(55, player.z + (side > 0 ? -12 : 12)));
+      const vis = createVehicleMesh('police');
+      vis.group.position.set(sx, 0, sz);
+      scene.add(vis.group);
+      policeUnits.push({ x: sx, z: sz, vx: 0, vz: 0, angle: 0, vis });
+    }
+
+    const promptEl = document.getElementById('prompt-banner');
+    const objEl = document.getElementById('objective-text');
+    const distEl = document.getElementById('district-label');
+    const coordsEl = document.getElementById('coords-label');
+    const vehEl = document.getElementById('veh-label');
+    const speedEl = document.getElementById('speed-val');
+    const cashEl = document.getElementById('cash-val');
+    const hpEl = document.getElementById('hp-val');
+    const hpFill = document.getElementById('hp-fill');
+    const wantedWrap = document.getElementById('wanted-stars');
+    const starPaths = Array.from(wantedWrap.querySelectorAll('path'));
+    const mapPlayer = document.getElementById('map-player');
+    const mapTaxi = document.getElementById('map-taxi');
+    const mapBajaj = document.getElementById('map-bajaj');
+    const hustleArrowEl = document.getElementById('hustle-arrow');
+    const arrowSvgEl = document.getElementById('arrow-svg');
+    const hustlePhaseEl = document.getElementById('hustle-phase-label');
+    const hustleTimerEl = document.getElementById('hustle-timer');
+    const hustleTargetEl = document.getElementById('hustle-target-label');
+
+    const camPos = new THREE.Vector3(39.5, 4.0, 2.2);
+    const camLook = new THREE.Vector3(22, 1.5, 0.2);
+    let last = performance.now();
+
+    function step(dt) {
+      elapsed += dt;
+      if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
+
+      const wHeld = keys.has('KeyW') || keys.has('ArrowUp');
+      const sHeld = keys.has('KeyS') || keys.has('ArrowDown');
+      const aHeld = keys.has('KeyA') || keys.has('ArrowLeft');
+      const dHeld = keys.has('KeyD') || keys.has('ArrowRight');
+      const sprint = input.sprint || keys.has('ShiftLeft') || keys.has('ShiftRight');
+
+      const curVeh = activeRide === 'taxi' ? taxi : activeRide === 'bajaj' ? bajaj : null;
+
+      if (started) {
+        if (curVeh) {
+          const stickThrottle = Math.abs(input.joyY) > 0.22 && !input.gas && !input.brake ? -input.joyY : 0;
+          const throttle = Math.max(-1, Math.min(1, (wHeld || input.gas ? 1 : 0) - (sHeld || input.brake ? 1 : 0) + stickThrottle));
+          const steer = Math.max(-1, Math.min(1, (aHeld ? 1 : 0) - (dHeld ? 1 : 0) - input.joyX));
+          const maxSpd = sprint ? curVeh.maxBase + 9 : curVeh.maxBase;
+
+          if (throttle > 0.05) curVeh.speed = Math.min(maxSpd, curVeh.speed + 24 * throttle * dt);
+          else if (throttle < -0.05) curVeh.speed = Math.max(-10, curVeh.speed + 22 * throttle * dt);
+          else curVeh.speed *= Math.exp(-3.4 * dt);
+
+          const turnFactor = Math.min(1, Math.abs(curVeh.speed) / 4.5) * (curVeh.speed >= 0 ? 1 : -1);
+          curVeh.angle += steer * 2.55 * turnFactor * dt;
+
+          const fx = -Math.sin(curVeh.angle);
+          const fz = -Math.cos(curVeh.angle);
+          const next = resolveBuildings(curVeh.x + fx * curVeh.speed * dt, curVeh.z + fz * curVeh.speed * dt, curVeh.radius);
+          curVeh.x = next.x;
+          curVeh.z = next.z;
+          player.x = curVeh.x;
+          player.z = curVeh.z;
+          player.angle = curVeh.angle;
+        } else {
+          taxi.speed *= Math.exp(-4.5 * dt);
+          bajaj.speed *= Math.exp(-4.5 * dt);
+          const mx = Math.max(-1, Math.min(1, (dHeld ? 1 : 0) - (aHeld ? 1 : 0) + input.joyX));
+          const mz = Math.max(-1, Math.min(1, (sHeld ? 1 : 0) - (wHeld ? 1 : 0) + input.joyY));
+          const yaw = Math.PI / 2;
+          const wx = mx * Math.cos(yaw) + mz * Math.sin(yaw);
+          const wz = -mx * Math.sin(yaw) + mz * Math.cos(yaw);
+          const mag = Math.hypot(wx, wz);
+          const spd = sprint ? 12 : 7.5;
+          if (mag > 0.05) {
+            const nx = wx / mag;
+            const nz = wz / mag;
+            const pos = resolveBuildings(player.x + nx * spd * dt, player.z + nz * spd * dt, 0.55);
+            player.x = pos.x;
+            player.z = pos.z;
+            player.angle = Math.atan2(-nx, -nz);
+            player.walk += spd * dt * 1.1;
+          } else {
+            player.walk = 0;
+          }
+        }
+      }
+
+      // Hustle Pickup & Merkato Drop-off Loop
+      for (const hz of hustleZones) {
+        if (hz.cooldown > 0) hz.cooldown = Math.max(0, hz.cooldown - dt);
+      }
+      if (started) {
+        if (hustle.phase === 'idle') {
+          if (curVeh) {
+            for (const hz of hustleZones) {
+              if (hz.cooldown > 0) continue;
+              if (Math.hypot(player.x - hz.x, player.z - hz.z) <= 4.6) {
+                hustle.phase = 'delivering';
+                hustle.timeLeft = hz.timeLimit;
+                hustle.reward = hz.reward;
+                hz.cooldown = 16;
+                customBanner = `Fare Picked Up (${hz.label}) → Race to Merkato!`;
+                bannerTimer = 3.0;
+                playTone(660, 0.12);
+                break;
+              }
+            }
+          }
+        } else {
+          hustle.timeLeft = Math.max(0, hustle.timeLeft - dt);
+          if (curVeh && Math.hypot(player.x - MERKATO.x, player.z - MERKATO.z) <= MERKATO.radius) {
+            const total = hustle.reward + Math.round(hustle.timeLeft * 25);
+            cash += total;
+            hustle.completed += 1;
+            hustle.phase = 'idle';
+            hustle.timeLeft = 0;
+            customBanner = `Merkato Drop-Off! +ETB ${total.toLocaleString()}`;
+            bannerTimer = 3.4;
+            playTone(880, 0.16);
+          } else if (hustle.timeLeft <= 0) {
+            hustle.phase = 'idle';
+            hustle.timeLeft = 0;
+            customBanner = 'Hustle Timed Out — Find a new green pickup zone!';
+            bannerTimer = 3.0;
+            playTone(190, 0.16, 'sawtooth');
+          }
+        }
+      }
+
+      // Animate Hustle Green Pickup Zones & Merkato Drop-Off & 3D Arrow
+      const isDelivering = hustle.phase === 'delivering';
+      hustleZones.forEach((hz, idx) => {
+        const show = !isDelivering && hz.cooldown <= 0;
+        hz.group.visible = show;
+        if (show) {
+          const p = 1 + Math.sin(elapsed * 5 + idx) * 0.12;
+          hz.ring.scale.set(p, 1, p);
+          hz.beam.rotation.y = elapsed * 1.4;
+          hz.pax.armR.rotation.x = -2.2 + Math.sin(elapsed * 8 + idx) * 0.45;
+        }
+      });
+      const mScale = isDelivering ? 1 + Math.sin(elapsed * 6) * 0.14 : 0.85;
+      merkatoRing.scale.set(mScale, 1, mScale);
+      merkatoRing.material.opacity = isDelivering ? 0.95 : 0.35;
+      merkatoBeam.visible = isDelivering;
+      if (isDelivering) merkatoBeam.rotation.y = elapsed * 1.6;
+
+      let nearestHz = null;
+      let nearestDist = Infinity;
+      for (const hz of hustleZones) {
+        if (hz.cooldown > 0) continue;
+        const d = Math.hypot(hz.x - player.x, hz.z - player.z);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearestHz = hz;
+        }
+      }
+      const hTarget = isDelivering ? MERKATO : (nearestHz || hustleZones[0]);
+      if (started && hTarget) {
+        arrow3D.visible = true;
+        arrow3D.position.set(player.x, (curVeh ? 2.45 : 2.3) + Math.sin(elapsed * 5) * 0.1, player.z);
+        arrow3D.rotation.y = Math.atan2(-(hTarget.x - player.x), -(hTarget.z - player.z));
+      } else {
+        arrow3D.visible = false;
+      }
+
+      // Update Moving AI Traffic in road lanes + crash check
+      for (const t of aiTraffic) {
+        if (t.hitCooldown > 0) t.hitCooldown = Math.max(0, t.hitCooldown - dt);
+        const laneCorr = t.axis === 'x' ? (t.lane - t.z) * 1.3 : (t.lane - t.x) * 1.3;
+        let tvx = t.axis === 'x' ? t.dir * t.speed : laneCorr;
+        let tvz = t.axis === 'z' ? t.dir * t.speed : laneCorr;
+
+        // Curve cleanly around Meskel Monument at (-24, 0)
+        const dMon = Math.hypot(t.x - (-24), t.z);
+        if (dMon < 10.5 && dMon > 0.1) {
+          tvx += ((t.x + 24) / dMon) * (10.5 - dMon) * 3.0;
+          tvz += (t.z / dMon) * (10.5 - dMon) * 3.0;
+        }
+
+        t.vx += (tvx - t.vx) * Math.min(1, 3 * dt);
+        t.vz += (tvz - t.vz) * Math.min(1, 3 * dt);
+        t.x += t.vx * dt;
+        t.z += t.vz * dt;
+        if (t.axis === 'x') {
+          if (t.x > 84) t.x = -56;
+          if (t.x < -56) t.x = 84;
+        } else {
+          if (t.z > 68) t.z = -68;
+          if (t.z < -68) t.z = 68;
+        }
+        const spd = Math.hypot(t.vx, t.vz);
+        if (spd > 0.8) t.angle = Math.atan2(-t.vx, -t.vz);
+
+        t.vis.group.position.set(t.x, 0, t.z);
+        t.vis.group.rotation.y = t.angle;
+        t.vis.wheels.forEach((w) => { w.rotation.x -= spd * dt * 1.5; });
+
+        // Traffic Crash Detection -> Triggers Wanted Stars & Chasing Police
+        if (started && curVeh) {
+          const dx = t.x - curVeh.x;
+          const dz = t.z - curVeh.z;
+          const d = Math.hypot(dx, dz);
+          const minD = curVeh.radius + t.vis.radius;
+          if (d < minD && d > 0.01) {
+            const nx = dx / d;
+            const nz = dz / d;
+            const overlap = minD - d;
+            t.x += nx * overlap * 0.6;
+            t.z += nz * overlap * 0.6;
+            curVeh.x -= nx * overlap * 0.4;
+            curVeh.z -= nz * overlap * 0.4;
+            if (t.hitCooldown <= 0 && Math.abs(curVeh.speed) > 2.5) {
+              t.hitCooldown = 0.7;
+              t.vx += nx * 12;
+              t.vz += nz * 12;
+              curVeh.speed *= 0.55;
+              wantedHeat = Math.min(100, wantedHeat + 24);
+              customBanner = '';
+              bannerTimer = 2.6;
+              playTone(170, 0.14, 'sawtooth');
+            }
+          }
+        }
+      }
+
+      // Update Walking Sidewalk NPCs
+      for (const n of npcs) {
+        n.x += n.dir * n.speed * dt;
+        if (n.x > n.max) { n.x = n.max; n.dir = -1; }
+        if (n.x < n.min) { n.x = n.min; n.dir = 1; }
+        n.angle = n.dir === 1 ? -Math.PI / 2 : Math.PI / 2;
+        n.walk += n.speed * dt * 2.1;
+        n.vis.group.position.set(n.x, 0, n.z);
+        n.vis.group.rotation.y = n.angle;
+        const sw = Math.sin(n.walk) * 0.55;
+        n.vis.legL.rotation.x = sw;
+        n.vis.legR.rotation.x = -sw;
+        n.vis.armL.rotation.x = -sw * 0.65;
+        n.vis.armR.rotation.x = sw * 0.65;
+      }
+
+      // Wanted Stars & Chasing Police Cars
+      const stars = heatToStars(wantedHeat);
+      if (stars === 0 && wantedHeat > 0) wantedHeat = Math.max(0, wantedHeat - dt * 2);
+      if (stars > 0 && policeUnits.length < Math.min(3, stars)) {
+        spawnPoliceCar();
+      }
+      if (stars > 0) {
+        const anyNear = policeUnits.some((u) => Math.hypot(u.x - player.x, u.z - player.z) < 42);
+        wantedHeat = Math.max(0, wantedHeat - (anyNear ? 0.5 : 3.5) * dt);
+      } else if (policeUnits.length > 0) {
+        while (policeUnits.length > 0) {
+          const u = policeUnits.pop();
+          scene.remove(u.vis.group);
+        }
+      }
+
+      const flash = Math.floor(elapsed * 8) % 2 === 0;
+      for (const u of policeUnits) {
+        const dx = player.x - u.x;
+        const dz = player.z - u.z;
+        const d = Math.hypot(dx, dz) || 0.01;
+        const aimAngle = Math.atan2(-dx, -dz);
+        u.angle = aimAngle;
+        const chaseSpd = d > 14 ? 24 : 16;
+        u.vx += ((dx / d) * chaseSpd - u.vx) * Math.min(1, 3.8 * dt);
+        u.vz += ((dz / d) * chaseSpd - u.vz) * Math.min(1, 3.8 * dt);
+        const pNext = resolveBuildings(u.x + u.vx * dt, u.z + u.vz * dt, 1.75);
+        u.x = pNext.x;
+        u.z = pNext.z;
+
+        // Police bump player
+        if (d < 3.4) {
+          if (curVeh) curVeh.speed *= 0.85;
+          player.hp = Math.max(10, player.hp - 6 * dt);
+        }
+
+        u.vis.group.position.set(u.x, 0, u.z);
+        u.vis.group.rotation.y = u.angle;
+        u.vis.wheels.forEach((w) => { w.rotation.x -= chaseSpd * dt * 1.4; });
+        if (u.vis.sirenRed && u.vis.sirenBlue) {
+          u.vis.sirenRed.emissiveIntensity = flash ? 2.6 : 0.2;
+          u.vis.sirenBlue.emissiveIntensity = flash ? 0.2 : 2.6;
+        }
+      }
+
+      // Sync Player, Lada Taxi & Bajaj Meshes
+      taxiVis.group.position.set(taxi.x, 0, taxi.z);
+      taxiVis.group.rotation.y = taxi.angle;
+      taxiVis.wheels.forEach((w) => { w.rotation.x -= taxi.speed * dt * 1.6; });
+
+      bajajVis.group.position.set(bajaj.x, 0, bajaj.z);
+      bajajVis.group.rotation.y = bajaj.angle;
+      bajajVis.wheels.forEach((w) => { w.rotation.x -= bajaj.speed * dt * 1.8; });
+
+      playerVis.group.visible = !curVeh;
+      playerVis.group.position.set(player.x, 0, player.z);
+      playerVis.group.rotation.y = player.angle;
+      const swing = Math.sin(player.walk) * 0.6;
+      playerVis.legL.rotation.x = swing;
+      playerVis.legR.rotation.x = -swing;
+      playerVis.armL.rotation.x = -swing * 0.7;
+      playerVis.armR.rotation.x = swing * 0.7;
+
+      // Camera Follow with Portrait Boost for Pixel 9a
+      const targetAngle = curVeh ? curVeh.angle : Math.PI / 2;
+      const fx = -Math.sin(targetAngle);
+      const fz = -Math.cos(targetAngle);
+      const dist = curVeh ? 10.2 : 7.2;
+      const height = curVeh ? 4.6 : 3.6;
+      camPos.lerp(new THREE.Vector3(player.x - fx * dist, height, player.z - fz * dist), 1 - Math.exp(-8 * dt));
+      camLook.lerp(new THREE.Vector3(player.x + fx * 6, 1.5, player.z + fz * 6), 1 - Math.exp(-10 * dt));
+      camera.position.copy(camPos);
+      camera.lookAt(camLook);
+
+      const desiredFov = (curVeh ? 62 + Math.abs(curVeh.speed) * 0.25 : 60) + (camera.aspect < 0.85 ? 16 : 0);
+      if (Math.abs(camera.fov - desiredFov) > 0.1) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, desiredFov, 1 - Math.exp(-6 * dt));
+        camera.updateProjectionMatrix();
+      }
+
+      // Update HUD + Directional Arrow Indicator
+      const dTaxi = Math.hypot(player.x - taxi.x, player.z - taxi.z);
+      const dBajaj = Math.hypot(player.x - bajaj.x, player.z - bajaj.z);
+      const nearRide = !curVeh && (dTaxi < 6.5 || dBajaj < 6.5);
+      btnEnter.textContent = curVeh ? 'Exit Car' : 'Enter Car';
+      btnEnter.classList.toggle('highlight', Boolean(curVeh) || nearRide);
+      if (bannerTimer > 0 && customBanner) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = customBanner;
+      } else if (bannerTimer > 0 && stars > 0) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = `Traffic Crash · Wanted ${stars}★ Police Pursuing!`;
+      } else if (nearRide) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = dTaxi <= dBajaj ? 'Tap Enter Car (or F) · Addis Lada Taxi' : 'Tap Enter Car (or F) · Bole Bajaj 3W';
+      } else {
+        promptEl.style.display = 'none';
+      }
+
+      if (hTarget) {
+        const dx = hTarget.x - player.x;
+        const dz = hTarget.z - player.z;
+        const rx = Math.cos(targetAngle);
+        const rz = -Math.sin(targetAngle);
+        const dotFwd = dx * fx + dz * fz;
+        const dotRight = dx * rx + dz * rz;
+        const deg = (Math.atan2(dotRight, dotFwd) * 180) / Math.PI;
+        arrowSvgEl.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+        const distM = Math.round(Math.hypot(dx, dz));
+        hustleArrowEl.classList.toggle('delivering', isDelivering);
+        hustlePhaseEl.textContent = isDelivering ? 'HUSTLE → MERKATO' : curVeh ? 'GREEN PICKUP' : 'HUSTLE (LADA/BAJAJ)';
+        if (isDelivering) {
+          hustleTimerEl.style.display = 'inline-block';
+          const sec = Math.ceil(hustle.timeLeft);
+          hustleTimerEl.textContent = `${sec}s`;
+          hustleTimerEl.classList.toggle('urgent', sec <= 10);
+          hustleTargetEl.textContent = `${MERKATO.label} · ${distM}m · +ETB ${hustle.reward.toLocaleString()}`;
+        } else {
+          hustleTimerEl.style.display = 'none';
+          hustleTargetEl.textContent = `${hTarget.label} · ${distM}m · +ETB ${hTarget.reward.toLocaleString()}`;
+        }
+      }
+
+      starPaths.forEach((pathEl, idx) => {
+        pathEl.setAttribute('fill', idx < stars ? '#f59e0b' : 'rgba(255,255,255,0.16)');
+      });
+      wantedWrap.setAttribute('aria-label', `Wanted level ${stars} of 5`);
+      cashEl.textContent = cash.toLocaleString();
+      hpEl.textContent = String(Math.round(player.hp));
+      hpFill.style.width = `${Math.max(0, Math.min(100, player.hp))}%`;
+
+      const inMerkato = player.x < -42;
+      const inMeskel = player.x < 5 && !inMerkato;
+      distEl.textContent = inMerkato ? 'Merkato' : inMeskel ? 'Meskel Square' : 'Bole Road';
+      objEl.textContent = isDelivering
+        ? `Deliver passenger to Merkato (${Math.ceil(hustle.timeLeft)}s)`
+        : stars > 0
+          ? 'Evade the pursuing Federal Police!'
+          : curVeh
+            ? 'Drive into a glowing green pickup zone for a Merkato fare'
+            : 'Board the Lada taxi or Bajaj 3W, then hit a green pickup zone';
+      coordsEl.textContent = `X ${Math.round(player.x)} · Z ${Math.round(player.z)}`;
+      vehEl.textContent = curVeh ? curVeh.name : 'On Foot';
+      speedEl.textContent = String(curVeh ? Math.round(Math.abs(curVeh.speed) * 3.6) : 0);
+
+      const toMapX = (v) => Math.max(8, Math.min(112, ((v + 62) / 148) * 120));
+      const toMapZ = (v) => Math.max(8, Math.min(112, ((v + 55) / 110) * 120));
+      mapTaxi.setAttribute('cx', toMapX(taxi.x).toFixed(1));
+      mapTaxi.setAttribute('cy', toMapZ(taxi.z).toFixed(1));
+      mapBajaj.setAttribute('cx', toMapX(bajaj.x).toFixed(1));
+      mapBajaj.setAttribute('cy', toMapZ(bajaj.z).toFixed(1));
+      mapPlayer.setAttribute(
+        'transform',
+        `translate(${toMapX(player.x).toFixed(1)}, ${toMapZ(player.z).toFixed(1)}) rotate(${((-player.angle * 180) / Math.PI).toFixed(1)})`,
+      );
+      hustleMapLayer.innerHTML = isDelivering
+        ? `<circle cx="${toMapX(MERKATO.x).toFixed(1)}" cy="${toMapZ(MERKATO.z).toFixed(1)}" r="4.8" fill="#22c55e" stroke="#facc15" stroke-width="1.6" />`
+        : hustleZones
+            .filter((hz) => hz.cooldown <= 0)
+            .map((hz) => `<circle cx="${toMapX(hz.x).toFixed(1)}" cy="${toMapZ(hz.z).toFixed(1)}" r="3.4" fill="#22c55e" stroke="#ecfdf5" stroke-width="1" />`)
+            .join('');
+      policeMapLayer.innerHTML = policeUnits
+        .map((u) => `<circle cx="${toMapX(u.x).toFixed(1)}" cy="${toMapZ(u.z).toFixed(1)}" r="3.2" fill="#ef4444" stroke="#3b82f6" stroke-width="1.2" />`)
+        .join('');
+    }
+
+    function loop() {
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      step(dt);
+      renderer.render(scene, camera);
+      if (isSoftGl) {
+        setTimeout(() => requestAnimationFrame(loop), 45);
+      } else {
+        requestAnimationFrame(loop);
+      }
+    }
+    loop();
+  </script>
+</body>
+</html>
+```

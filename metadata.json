@@ -1,0 +1,6 @@
+{
+  "name": "ADDIS VI",
+  "description": "Open-world 3D driving and street action set across Meskel Square, Bole Avenue, and Piazza in Addis Ababa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
